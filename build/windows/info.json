@@ -1,0 +1,15 @@
+{
+	"fixed": {
+		"file_version": "0.9.0"
+	},
+	"info": {
+		"0409": {
+			"ProductVersion": "0.9.0",
+			"CompanyName": "accxak",
+			"FileDescription": "Lightorrent client",
+			"LegalCopyright": "(c) 2026, accxak",
+			"ProductName": "Lightorrent",
+			"Comments": "No comments. Just download"
+		}
+	}
+}

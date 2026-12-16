@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Lightorrent
+Comment=Simplest torrent client
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/lightorrent %u
+Terminal=false
+Type=Application
+Icon=lightorrent
+Categories=Network;FileTransfer;P2P;
+StartupWMClass=lightorrent
+MimeType=application/x-bittorrent;x-scheme-handler/magnet;

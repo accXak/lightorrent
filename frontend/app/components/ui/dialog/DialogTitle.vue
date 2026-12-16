@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import { useAttrs } from 'vue';
+
+import { DialogTitle, type DialogTitleProps, useForwardProps } from 'reka-ui';
+import { cn } from '@/lib/utils';
+defineOptions({
+  inheritAttrs: false,
+});
+
+const attrs = useAttrs();
+
+const delegatedAttrs = () => {
+  return Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class'));
+};
+
+const props = defineProps<DialogTitleProps>();
+
+const forwardedProps = useForwardProps(props);
+</script>
+
+<template>
+  <DialogTitle
+    data-slot="dialog-title"
+    v-bind="{ ...forwardedProps, ...delegatedAttrs() }"
+    :class="
+      cn(
+        'text-lg font-semibold leading-none tracking-tight',
+        $attrs.class ?? '',
+      )
+    "
+  >
+    <slot />
+  </DialogTitle>
+</template>

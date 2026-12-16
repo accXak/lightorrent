@@ -1,0 +1,19 @@
+import en from './locales/en';
+
+export default defineI18nConfig(() => ({
+    legacy: false,
+    fallbackLocale: 'en',
+    pluralRules: {
+        'ru': (choice: number, choicesLength: number) => {
+            if (choice === 0) return 0;
+
+            const teen = choice % 100 >= 11 && choice % 100 <= 19;
+            const endsWithOne = choice % 10 === 1;
+
+            if (!teen && endsWithOne) return 1;
+            if (!teen && choice % 10 >= 2 && choice % 10 <= 4) return 2;
+
+            return choicesLength < 4 ? 2 : 3;
+        }
+    }
+}))
