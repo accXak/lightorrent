@@ -40,10 +40,11 @@ func resolveBaseDir(appName string) (string, error) {
 		if realExe, err := filepath.EvalSymlinks(exePath); err == nil {
 			exePath = realExe
 		}
-		portableDir := filepath.Join(filepath.Dir(exePath), "Data")
-
-		if info, err := os.Stat(portableDir); err == nil && info.IsDir() && isDirWritable(portableDir) {
-			return portableDir, nil
+		portableDir := getPortableDataDir()
+		if portableDir != "" {
+			if info, err := os.Stat(portableDir); err == nil && info.IsDir() && isDirWritable(portableDir) {
+				return portableDir, nil
+			}
 		}
 	}
 
@@ -58,6 +59,22 @@ func resolveBaseDir(appName string) (string, error) {
 	}
 
 	return appDir, nil
+}
+
+func getPortableDataDir() string {
+	if appImagePath := os.Getenv("APPIMAGE"); appImagePath != "" {
+		return filepath.Join(filepath.Dir(appImagePath), "Data")
+	}
+
+	if owd := os.Getenv("OWD"); owd != "" && strings.Contains(os.Getenv("APPDIR"), "/tmp/.mount_") {
+		return filepath.Join(owd, "Data")
+	}
+
+	exePath, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(exePath), "Data")
 }
 
 func isDirWritable(dir string) bool {
