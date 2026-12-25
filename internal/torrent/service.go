@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"time"
@@ -54,12 +55,15 @@ type TorrentService struct {
 	downloadLimiter *rate.Limiter
 	uploadLimiter   *rate.Limiter
 
-	mu       sync.RWMutex
-	items    map[string]*TorrentItem
-	order    []string
-	stopTick chan struct{}
-	previews map[string]context.CancelFunc
-	adding   map[string]bool
+	mu        sync.RWMutex
+	saveMu    sync.Mutex
+	tickerWG  sync.WaitGroup
+	lastDumps []TorrentDump
+	items     map[string]*TorrentItem
+	order     []string
+	stopTick  chan struct{}
+	previews  map[string]context.CancelFunc
+	adding    map[string]bool
 }
 
 type nopPiece struct{}
@@ -156,12 +160,14 @@ func (s *TorrentService) ServiceStartup(ctx context.Context, options application
 	})
 
 	s.restoreSession()
+	s.tickerWG.Add(1)
 	go s.startTicker()
 	return nil
 }
 
 func (s *TorrentService) ServiceShutdown() error {
 	close(s.stopTick)
+	s.tickerWG.Wait()
 	s.saveSession()
 
 	if s.client != nil {
@@ -174,8 +180,12 @@ func (s *TorrentService) ServiceShutdown() error {
 }
 
 func (s *TorrentService) startTicker() {
+	defer s.tickerWG.Done()
+
 	ticker := time.NewTicker(1 * time.Second)
+	saveTicker := time.NewTicker(500 * time.Millisecond)
 	defer ticker.Stop()
+	defer saveTicker.Stop()
 
 	for {
 		select {
@@ -187,6 +197,8 @@ func (s *TorrentService) startTicker() {
 			if s.app != nil && len(list) > 0 {
 				s.app.Event.Emit("torrents:updated", list)
 			}
+		case <-saveTicker.C:
+			s.saveSession()
 		}
 	}
 }
@@ -579,6 +591,9 @@ func (s *TorrentService) emitImmediateUpdate() {
 	}
 }
 func (s *TorrentService) saveSession() {
+	s.saveMu.Lock()
+	defer s.saveMu.Unlock()
+
 	s.mu.RLock()
 	dumps := make([]TorrentDump, 0, len(s.order))
 	for _, hash := range s.order {
@@ -588,7 +603,13 @@ func (s *TorrentService) saveSession() {
 	}
 	s.mu.RUnlock()
 
-	_ = s.storage.Save("session", dumps)
+	if reflect.DeepEqual(dumps, s.lastDumps) {
+		return
+	}
+
+	if err := s.storage.Save("session", dumps); err == nil {
+		s.lastDumps = dumps
+	}
 }
 
 func (s *TorrentService) restoreSession() {

@@ -313,6 +313,12 @@ func (item *TorrentItem) Dump() TorrentDump {
 		copy(filesCopy, item.files)
 	}
 
+	upBytes := item.upBytes
+	if item.t != nil {
+		stats := item.t.Stats()
+		upBytes = item.baseUpBytes + stats.BytesWrittenData.Int64()
+	}
+
 	return TorrentDump{
 		Hash:      item.hash,
 		Magnet:    item.magnet,
@@ -321,7 +327,7 @@ func (item *TorrentItem) Dump() TorrentDump {
 		Paused:    item.paused,
 		Completed: item.completed,
 		Files:     filesCopy,
-		UpBytes:   item.upBytes,
+		UpBytes:   upBytes,
 	}
 }
 
