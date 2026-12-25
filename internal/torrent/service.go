@@ -608,6 +608,7 @@ func (s *TorrentService) restoreSession() {
 			Files:     d.Files,
 			Paused:    d.Paused,
 			Completed: d.Completed,
+			UpBytes:   d.UpBytes,
 		}
 		item, err := NewTorrentItem(s.client, s.storage, s.pc, s.notifier, source, d.Path, opts)
 		if err != nil && item == nil {

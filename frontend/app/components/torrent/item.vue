@@ -57,7 +57,7 @@ const handleForget = async () => {
 
 function showDetails () { useNuxtApp().callHook('torrent:details', props.item.hash) }
 
-const completed = computed(() => props.item.down.bytes >= props.item.size)
+const completed = computed(() => props.item.size > 0 && props.item.down.bytes >= props.item.size)
 
 const time = computed(() => {
     const t = props.item.down.eta ?? 0
@@ -127,6 +127,9 @@ const progress_bg = {
                     <TransitionGroup tag="div" name="fade" class="flex gap-1 w-full" @before-leave="onBeforeLeave">
                         <span class="opacity-70" key="s" v-if="item.size > item.down.bytes">{{ formatBytes(item.down.bytes) }} / </span>
                         <span class="opacity-70" key="s2">{{ formatBytes(item.size) }}</span>
+                        <span v-if="completed && item.up.bytes" key="transferred" class="pl-1 inline-flex items-center gap-0.5 text-blue-500">
+                            {{ formatBytes(item.up.bytes) }}
+                        </span>
                         <div class="grow" key="g"></div>
                         <span v-if="item.up.speed" key="up" class="inline-flex items-center gap-0.5 text-blue-500 backdrop-blur-sm pr-1 rounded-sm">
                             <Icon name="lucide:arrow-up" class="text-base" />

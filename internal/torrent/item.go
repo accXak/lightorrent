@@ -24,6 +24,7 @@ type TorrentDump struct {
 	Paused    bool   `json:"paused"`
 	Completed bool   `json:"completed"`
 	Files     []int  `json:"files,omitempty"`
+	UpBytes   int64  `json:"up_bytes,omitempty"`
 }
 
 type TorrentOptions struct {
@@ -31,6 +32,7 @@ type TorrentOptions struct {
 	Files     []int
 	Paused    bool
 	Completed bool
+	UpBytes   int64
 }
 
 type TorrentItem struct {
@@ -54,6 +56,7 @@ type TorrentItem struct {
 	selectedSize int64
 	downBytes    int64
 	upBytes      int64
+	baseUpBytes  int64
 
 	downSpeed *Speedometer
 	upSpeed   *Speedometer
@@ -73,17 +76,19 @@ func NewTorrentItem(
 	}
 
 	item := &TorrentItem{
-		client:     client,
-		storage:    store,
-		notifier:   notifier,
-		pc:         pc,
-		savePath:   path,
-		customName: opts.Name,
-		files:      opts.Files,
-		paused:     opts.Paused,
-		completed:  opts.Completed,
-		downSpeed:  NewSpeedometer(),
-		upSpeed:    NewSpeedometer(),
+		client:      client,
+		storage:     store,
+		notifier:    notifier,
+		pc:          pc,
+		savePath:    path,
+		customName:  opts.Name,
+		files:       opts.Files,
+		paused:      opts.Paused,
+		completed:   opts.Completed,
+		upBytes:     opts.UpBytes,
+		baseUpBytes: opts.UpBytes,
+		downSpeed:   NewSpeedometer(),
+		upSpeed:     NewSpeedometer(),
 	}
 
 	if strings.HasPrefix(source, "magnet:") {
@@ -196,7 +201,7 @@ func (item *TorrentItem) onMetadataReady(t *atorrent.Torrent) {
 	files := item.files
 
 	stats := item.t.Stats()
-	item.upBytes = stats.BytesWrittenData.Int64()
+	item.upBytes = item.baseUpBytes + stats.BytesWrittenData.Int64()
 	item.mu.Unlock()
 
 	if item.paused {
@@ -316,6 +321,7 @@ func (item *TorrentItem) Dump() TorrentDump {
 		Paused:    item.paused,
 		Completed: item.completed,
 		Files:     filesCopy,
+		UpBytes:   item.upBytes,
 	}
 }
 
@@ -408,7 +414,7 @@ func (item *TorrentItem) stats() {
 	}
 
 	stats := item.t.Stats()
-	item.upBytes = stats.BytesWrittenData.Int64()
+	item.upBytes = item.baseUpBytes + stats.BytesWrittenData.Int64()
 
 	if len(item.files) == 0 {
 		item.downBytes = item.t.BytesCompleted()
