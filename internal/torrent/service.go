@@ -120,6 +120,8 @@ func (s *TorrentService) ServiceStartup(ctx context.Context, options application
 	})
 	cfg.DisableAggressiveUpload = false
 
+	cfg.Seed = true
+
 	client, err := atorrent.NewClient(cfg)
 	if err != nil {
 		return fmt.Errorf("failed to create torrent client: %w", err)
